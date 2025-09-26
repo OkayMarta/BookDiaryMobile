@@ -24,8 +24,15 @@ BookDiaryMobile is a clean and intuitive Android application designed for book l
 ---
 
 ## 📸 Screenshots
+A gallery showcasing the main screens of the BookDiaryMobile application.
 
-*(Screenshots coming soon! A gallery will be added here to showcase the main screens of the application.)*
+| Main Screen ('Read' List) | 'To Read' List | Book Details |
+| :---: | :---: | :---: |
+| <img src="screenshots/main_list_read.jpg" width="250"> | <img src="screenshots/main_list_to_read.jpg" width="250"> | <img src="screenshots/book_details.jpg" width="250"> |
+
+| Adding a New Book | Reading Statistics | Favorites Screen |
+| :---: | :---: | :---: |
+| <img src="screenshots/add_edit_book.jpg" width="250"> | <img src="screenshots/statistics.jpg" width="250"> | <img src="screenshots/favorites.jpg" width="250"> |
 
 ---
 

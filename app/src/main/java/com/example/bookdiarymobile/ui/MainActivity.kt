@@ -1,13 +1,20 @@
 package com.example.bookdiarymobile.ui
 
 import android.annotation.SuppressLint
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.os.bundleOf
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.AppBarConfiguration
@@ -49,7 +56,14 @@ class MainActivity : AppCompatActivity() {
         installSplashScreen()
 
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         setContentView(R.layout.activity_main)
+
+        val mainRoot = findViewById<View>(R.id.main)
+        val navHostContainer = findViewById<View>(R.id.nav_host_fragment)
 
         // Ініціалізація Toolbar та встановлення її як ActionBar для Activity.
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
@@ -60,6 +74,37 @@ class MainActivity : AppCompatActivity() {
         toolbarTitleTextView = findViewById(R.id.toolbar_title_text)
 
         val bottomNavView = findViewById<BottomNavigationView>(R.id.bottom_nav_view)
+
+        val toolbarInitialTop = toolbar.paddingTop
+        val toolbarInitialLeft = toolbar.paddingLeft
+        val toolbarInitialRight = toolbar.paddingRight
+        val bottomNavInitialBottom = bottomNavView.paddingBottom
+        val bottomNavInitialLeft = bottomNavView.paddingLeft
+        val bottomNavInitialRight = bottomNavView.paddingRight
+
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { _, insets ->
+            val systemBars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+
+            toolbar.updatePadding(
+                top = toolbarInitialTop + systemBars.top,
+                left = toolbarInitialLeft + systemBars.left,
+                right = toolbarInitialRight + systemBars.right
+            )
+            bottomNavView.updatePadding(
+                bottom = bottomNavInitialBottom + systemBars.bottom,
+                left = bottomNavInitialLeft + systemBars.left,
+                right = bottomNavInitialRight + systemBars.right
+            )
+            navHostContainer.updatePadding(
+                left = systemBars.left,
+                right = systemBars.right,
+                bottom = if (bottomNavView.isVisible) 0 else maxOf(systemBars.bottom, ime.bottom)
+            )
+            WindowInsetsCompat.CONSUMED
+        }
         // Знаходження NavHostFragment та отримання з нього NavController.
         val navHostFragment = supportFragmentManager
             .findFragmentById(R.id.nav_host_fragment) as NavHostFragment
@@ -104,6 +149,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 bottomNavView.visibility = View.VISIBLE
             }
+            ViewCompat.requestApplyInsets(mainRoot)
 
             // Показує FAB лише на екранах ReadFragment та ToReadFragment.
             when (destination.id) {

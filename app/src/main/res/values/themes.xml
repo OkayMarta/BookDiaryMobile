@@ -12,10 +12,22 @@
 
     <!-- 2. Ваша основна тема -->
     <style name="Base.Theme.BookDiaryMobile" parent="Theme.Material3.Dark.NoActionBar">
-        <!-- Тут можна визначити основні кольори теми -->
-        <item name="colorPrimary">@color/background_dark</item>
-        <item name="android:statusBarColor">@color/background_dark</item>
-        <!-- Прив'язуємо кастомну тему для всіх діалогів Material, щоб виправити колір кнопок -->
+        <item name="android:windowBackground">@color/background_dark</item>
+        <item name="colorSurface">@color/background_dark</item>
+        <item name="colorSurfaceContainer">@color/background_dark</item>
+        <item name="colorSurfaceContainerLow">@color/background_dark</item>
+        <item name="colorSurfaceContainerHigh">@color/surface_dark_elevated</item>
+        <item name="colorPrimary">@color/text_primary</item>
+        <item name="colorOnPrimary">@color/background_dark</item>
+        <item name="colorPrimaryContainer">@color/background_dark_highlight</item>
+        <item name="colorOnPrimaryContainer">@color/text_primary</item>
+        <item name="colorSecondary">@color/text_secondary</item>
+        <item name="colorOnSecondary">@color/background_dark</item>
+        <item name="colorSecondaryContainer">@color/background_dark_highlight</item>
+        <item name="colorOnSecondaryContainer">@color/text_primary</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <!-- Прив'язуємо кастомну тему для всіх діалогів Material -->
         <item name="materialAlertDialogTheme">@style/App.AlertDialogTheme</item>
         <!-- Застосовуємо наш кастомний стиль до всіх радіокнопок у додатку -->
         <item name="radioButtonStyle">@style/App.RadioButton</item>
@@ -23,14 +35,15 @@
 
     <style name="Theme.BookDiaryMobile" parent="Base.Theme.BookDiaryMobile" />
 
-    <!-- Кастомна тема для MaterialAlertDialog, яка перевизначає колір для кнопок -->
+    <!-- Кастомна тема для MaterialAlertDialog -->
     <style name="App.AlertDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorPrimary">@color/text_secondary</item>
+        <item name="colorSurface">@color/surface_dark_elevated</item>
+        <item name="colorPrimary">@color/text_primary</item>
     </style>
 
-    <!-- Стиль для кнопок у діалозі -->
-    <style name="App.DialogButton" parent="Widget.Material3.Button.TextButton.Dialog">
-        <item name="android:textColor">@color/text_secondary</item>
+    <!-- Стиль для кнопок у DatePickerDialog (сумісний із системною темою Material.Dialog) -->
+    <style name="App.DatePickerButton" parent="android:Widget.Material.Button.Borderless.Colored">
+        <item name="android:textColor">@color/text_primary</item>
     </style>
 
     <!-- Кастомний стиль для радіокнопок -->
@@ -39,20 +52,14 @@
         <item name="buttonTint">@color/radio_button_tint_selector</item>
     </style>
 
-    <!-- Кастомна тема для старого DatePickerDialog. Застосовується програмно. -->
+    <!-- Кастомна тема для DatePickerDialog. Застосовується програмно. -->
     <style name="App.DatePickerDialogTheme" parent="android:Theme.Material.Dialog.Alert">
-        <!-- Колір фону діалогового вікна -->
-        <item name="android:windowBackground">@color/background_dark</item>
-        <!-- Це для кольору заголовка та виділеної дати -->
-        <item name="android:colorAccent">@color/text_secondary</item>
-        <!-- Колір основного тексту (цифри календаря) -->
+        <item name="android:windowBackground">@color/surface_dark_elevated</item>
+        <item name="android:colorAccent">@color/background_dark_highlight</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
-        <!-- Колір другорядного тексту (наприклад, рік у заголовку) -->
         <item name="android:textColorSecondary">@color/text_secondary</item>
-        <!-- Застосовуємо стиль до позитивної кнопки (ОК) -->
-        <item name="android:buttonBarPositiveButtonStyle">@style/App.DialogButton</item>
-        <!-- Застосовуємо стиль до негативної кнопки (Скасувати) -->
-        <item name="android:buttonBarNegativeButtonStyle">@style/App.DialogButton</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/App.DatePickerButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/App.DatePickerButton</item>
     </style>
 
 </resources>

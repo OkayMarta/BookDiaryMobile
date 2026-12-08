@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="background_dark">#18181a</color> <!-- Стандартний темний фон -->
+    <color name="surface_dark_elevated">#242426</color> <!-- Фон для діалогів та піднятих поверхонь -->
     <color name="background_dark_highlight">#424244</color> <!-- Трохи світліший фон для виділення -->
     <color name="text_primary">#FCFCFC</color>
-    <color name="text_secondary">#F3F3F5</color>
+    <color name="text_secondary">#B3B3B8</color>
     <color name="icon_tint">#FFFFFF</color>
     <color name="divider_color">#4DFFFFFF</color>
 </resources>

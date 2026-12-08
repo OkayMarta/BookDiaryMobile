@@ -113,17 +113,33 @@
             app:layout_constraintStart_toEndOf="@id/icon_rating_star"
             tools:text="5" />
 
+        <androidx.constraintlayout.widget.Barrier
+            android:id="@+id/genre_rating_barrier"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:barrierDirection="bottom"
+            app:constraint_referenced_ids="label_genre, detail_text_genre, label_rating, icon_rating_star, detail_text_rating" />
+
         <!-- Дата -->
         <TextView
             android:id="@+id/detail_text_date"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:textAppearance="?attr/textAppearanceBodyLarge"
             android:textColor="@color/text_secondary"
             android:textSize="18sp"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="@id/detail_text_author"
-            app:layout_constraintBottom_toBottomOf="@id/detail_image_cover"
+            app:layout_constraintTop_toBottomOf="@id/genre_rating_barrier"
             tools:text="17.07.2025" />
+
+        <androidx.constraintlayout.widget.Barrier
+            android:id="@+id/header_barrier"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:barrierDirection="bottom"
+            app:constraint_referenced_ids="detail_image_cover, detail_text_date" />
 
         <!-- Опис / Нотатки -->
         <TextView
@@ -135,7 +151,7 @@
             android:textColor="@color/text_secondary"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/detail_image_cover"
+            app:layout_constraintTop_toBottomOf="@id/header_barrier"
             tools:text='"Adventures Of Huckleberry Finn" by Mark Twain' />
 
         <!-- Розділювач -->
@@ -191,8 +207,9 @@
             android:id="@+id/button_move_to_read"
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="0dp"
-            android:layout_height="0dp"
+            android:layout_height="wrap_content"
             android:layout_marginEnd="16dp"
+            android:minHeight="48dp"
             android:text="@string/mark_as_read"
             android:textAllCaps="false"
             android:textColor="@color/text_primary"

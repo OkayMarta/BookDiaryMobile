@@ -99,12 +99,7 @@ class BookDetailFragment : Fragment() {
     private fun updateToolbarTitle(title: String) {
         val activity = requireActivity()
         val toolbarTitleTextView = activity.findViewById<TextView>(R.id.toolbar_title_text)
-        val toolbarTitle = if (title.length > 20) {
-            "${title.take(20)}..."
-        } else {
-            title
-        }
-        toolbarTitleTextView?.text = toolbarTitle
+        toolbarTitleTextView?.text = title
     }
 
     /**
@@ -187,9 +182,12 @@ class BookDetailFragment : Fragment() {
         if (coverFile != null) {
             Glide.with(this@BookDetailFragment)
                 .load(coverFile)
-                .placeholder(R.drawable.placeholder_cover)
+                .placeholder(R.drawable.placeholder_cover_sharp)
+                .error(R.drawable.placeholder_cover_sharp)
+                .fallback(R.drawable.placeholder_cover_sharp)
                 .into(binding.detailImageCover)
         } else {
+            Glide.with(this@BookDetailFragment).clear(binding.detailImageCover)
             binding.detailImageCover.setImageResource(R.drawable.placeholder_cover_sharp)
         }
     }

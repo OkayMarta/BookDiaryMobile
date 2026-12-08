@@ -126,9 +126,12 @@ class BookAdapter(
             if (coverFile != null) {
                 Glide.with(itemView.context)
                     .load(coverFile)
-                    .placeholder(R.drawable.placeholder_cover)
+                    .placeholder(R.drawable.placeholder_cover_sharp)
+                    .error(R.drawable.placeholder_cover_sharp)
+                    .fallback(R.drawable.placeholder_cover_sharp)
                     .into(coverImageView)
             } else {
+                Glide.with(itemView.context).clear(coverImageView)
                 coverImageView.setImageResource(R.drawable.placeholder_cover_sharp)
             }
         }

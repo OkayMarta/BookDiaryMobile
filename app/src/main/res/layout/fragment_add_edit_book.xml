@@ -32,7 +32,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
-            <com.google.android.material.textfield.TextInputEditText
+            <androidx.appcompat.widget.AppCompatEditText
                 android:id="@+id/edit_text_title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -61,7 +61,7 @@
                 android:id="@+id/label_author"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="12dp"
                 android:layout_marginTop="2dp"
                 android:text="@string/hint_author"
                 android:textAppearance="?attr/textAppearanceTitleMedium"
@@ -69,7 +69,7 @@
                 app:layout_constraintStart_toEndOf="@id/image_view_add_cover"
                 app:layout_constraintTop_toTopOf="@id/image_view_add_cover" />
 
-            <com.google.android.material.textfield.TextInputEditText
+            <androidx.appcompat.widget.AppCompatEditText
                 android:id="@+id/edit_text_author"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -104,22 +104,22 @@
                 app:layout_constraintStart_toEndOf="@id/image_view_add_cover"
                 app:layout_constraintTop_toBottomOf="@id/label_genre_edit"/>
 
-            <!-- Поле дати (прив'язане до низу обкладинки) -->
+            <!-- Поле дати (розташоване під вибором жанру без перекриття) -->
             <TextView
                 android:id="@+id/label_date_read"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
-                android:layout_marginBottom="2dp"
+                android:layout_marginTop="12dp"
                 android:text="@string/hint_read_date"
                 android:textAppearance="?attr/textAppearanceTitleMedium"
                 android:textColor="?attr/colorControlNormal"
                 android:visibility="gone"
-                app:layout_constraintBottom_toTopOf="@+id/edit_text_date_read"
                 app:layout_constraintStart_toEndOf="@id/image_view_add_cover"
+                app:layout_constraintTop_toBottomOf="@id/spinner_genre"
                 tools:visibility="visible"/>
 
-            <com.google.android.material.textfield.TextInputEditText
+            <androidx.appcompat.widget.AppCompatEditText
                 android:id="@+id/edit_text_date_read"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -128,12 +128,12 @@
                 android:cursorVisible="false"
                 android:inputType="none"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:paddingTop="12dp"
+                android:paddingTop="8dp"
                 android:paddingBottom="12dp"
                 android:visibility="gone"
-                app:layout_constraintBottom_toBottomOf="@id/image_view_add_cover"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/image_view_add_cover"
+                app:layout_constraintTop_toBottomOf="@id/label_date_read"
                 tools:visibility="visible"/>
 
             <!-- Кнопки під обкладинкою -->
@@ -166,7 +166,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 app:barrierDirection="bottom"
-                app:constraint_referenced_ids="button_add_from_gallery, image_view_add_cover" />
+                app:constraint_referenced_ids="button_add_from_gallery, image_view_add_cover, spinner_genre, edit_text_date_read" />
 
             <!-- Рейтинг -->
             <TextView
@@ -206,13 +206,13 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/rating_bar_edit" />
 
-            <com.google.android.material.textfield.TextInputEditText
+            <androidx.appcompat.widget.AppCompatEditText
                 android:id="@+id/edit_text_description"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:gravity="top"
-                android:inputType="textMultiLine"
-                android:lines="1"
+                android:inputType="textMultiLine|textCapSentences"
+                android:minLines="3"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 android:paddingTop="12dp"
                 app:layout_constraintEnd_toEndOf="parent"

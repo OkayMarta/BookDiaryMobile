@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Темно-сірий фон з гострими кутами -->
+    <!-- Темно-сірий фон з гострими кутами та пропорцією обкладинки 2:3 -->
     <item>
         <shape android:shape="rectangle">
+            <size
+                android:width="200dp"
+                android:height="300dp" />
             <solid android:color="#424242" />
         </shape>
     </item>

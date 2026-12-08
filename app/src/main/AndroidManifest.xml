@@ -39,7 +39,7 @@
             android:name=".ui.MainActivity"
             android:exported="true"
             android:theme="@style/Theme.App.Starting"
-        android:windowSoftInputMode="adjustPan">
+            android:windowSoftInputMode="adjustResize">
         <intent-filter>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -49,7 +49,7 @@
         <activity
             android:name="com.yalantis.ucrop.UCropActivity"
             android:screenOrientation="fullSensor"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+            android:theme="@style/Theme.AppCompat.NoActionBar"/>
 
         <!-- FileProvider для безпечного обміну файлами -->
         <provider

@@ -16,6 +16,7 @@ import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.widget.AppCompatEditText
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.isVisible
@@ -31,7 +32,6 @@ import com.example.bookdiarymobile.R
 import com.example.bookdiarymobile.data.BookStatus
 import com.example.bookdiarymobile.databinding.FragmentAddEditBookBinding
 import com.example.bookdiarymobile.utils.CoverPathResolver
-import com.google.android.material.textfield.TextInputEditText
 import com.yalantis.ucrop.UCrop
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -324,7 +324,12 @@ class AddEditBookFragment : Fragment() {
                 Glide.with(this@AddEditBookFragment).load(selectedUri).into(binding.imageViewAddCover)
             }
             resolvedExistingFile != null -> {
-                Glide.with(this@AddEditBookFragment).load(resolvedExistingFile).into(binding.imageViewAddCover)
+                Glide.with(this@AddEditBookFragment)
+                    .load(resolvedExistingFile)
+                    .placeholder(R.drawable.placeholder_cover_sharp)
+                    .error(R.drawable.placeholder_cover_sharp)
+                    .fallback(R.drawable.placeholder_cover_sharp)
+                    .into(binding.imageViewAddCover)
             }
             else -> {
                 Glide.with(this@AddEditBookFragment).clear(binding.imageViewAddCover)
@@ -458,7 +463,7 @@ class AddEditBookFragment : Fragment() {
      * Після вибору дати оновлює `selectedDateInMillis` та відповідне поле вводу.
      * @param dateEditText Поле, в яке буде вставлена вибрана дата.
      */
-    private fun showDatePickerDialog(dateEditText: TextInputEditText) {
+    private fun showDatePickerDialog(dateEditText: AppCompatEditText) {
         val calendar = Calendar.getInstance()
         viewModel.selectedDateInMillis?.let {
             calendar.timeInMillis = it
@@ -501,12 +506,13 @@ class AddEditBookFragment : Fragment() {
         val destinationFileName = "${UUID.randomUUID()}.jpg"
         val destinationUri = Uri.fromFile(File(requireContext().cacheDir, destinationFileName))
         val options = UCrop.Options().apply {
-            val primaryColor = ContextCompat.getColor(requireContext(), com.google.android.material.R.color.design_default_color_primary)
-            val primaryDarkColor = ContextCompat.getColor(requireContext(), com.google.android.material.R.color.design_default_color_primary_dark)
-            val textColor = ContextCompat.getColor(requireContext(), com.google.android.material.R.color.design_default_color_on_primary)
-            setStatusBarColor(primaryDarkColor)
-            setToolbarColor(primaryColor)
-            setActiveControlsWidgetColor(primaryColor)
+            val backgroundColor = ContextCompat.getColor(requireContext(), R.color.background_dark)
+            val textColor = ContextCompat.getColor(requireContext(), R.color.text_primary)
+            val accentColor = ContextCompat.getColor(requireContext(), R.color.text_primary)
+            setStatusBarColor(backgroundColor)
+            setToolbarColor(backgroundColor)
+            setRootViewBackgroundColor(backgroundColor)
+            setActiveControlsWidgetColor(accentColor)
             setToolbarWidgetColor(textColor)
             setHideBottomControls(false)
             setFreeStyleCropEnabled(false)

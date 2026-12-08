@@ -36,7 +36,7 @@
 
         <activity
             android:name="com.yalantis.ucrop.UCropActivity"
-            android:screenOrientation="fullSensor"
+            android:screenOrientation="user"
             android:theme="@style/Theme.AppCompat.NoActionBar"/>
 
         <!-- FileProvider для безпечного обміну файлами -->

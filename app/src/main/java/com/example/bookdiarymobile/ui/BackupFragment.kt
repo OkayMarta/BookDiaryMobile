@@ -15,14 +15,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.bookdiarymobile.R
-import com.example.bookdiarymobile.databinding.FragmentBackupBinding
 import com.example.bookdiarymobile.databinding.DialogProgressBinding
+import com.example.bookdiarymobile.databinding.FragmentBackupBinding
+import com.example.bookdiarymobile.utils.DateFormatter
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Фрагмент, що відповідає за функціонал резервного копіювання (експорт)
@@ -80,7 +78,7 @@ class BackupFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.buttonExport.setOnClickListener {
-            val timestamp = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+            val timestamp = DateFormatter.formatBackupDate()
             val fileName = "book_journal_backup_$timestamp.zip"
             createDocumentLauncher.launch(fileName)
         }
@@ -205,7 +203,7 @@ class BackupFragment : Fragment() {
     private fun showResultDialog(isSuccess: Boolean, message: String) {
         activeAlertDialog?.dismiss()
         activeAlertDialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(if (isSuccess) "Success" else "Failed")
+            .setTitle(getString(if (isSuccess) R.string.dialog_success_title else R.string.dialog_failed_title))
             .setMessage(message)
             .setPositiveButton(getString(R.string.dialog_ok), null)
             .show()

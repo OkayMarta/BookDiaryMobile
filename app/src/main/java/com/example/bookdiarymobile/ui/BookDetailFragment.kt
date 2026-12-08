@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
@@ -14,19 +13,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
-import androidx.navigation.fragment.navArgs
 import com.bumptech.glide.Glide
 import com.example.bookdiarymobile.R
 import com.example.bookdiarymobile.data.BookStatus
 import com.example.bookdiarymobile.databinding.FragmentBookDetailBinding
 import com.example.bookdiarymobile.utils.CoverPathResolver
+import com.example.bookdiarymobile.utils.DateFormatter
+import com.example.bookdiarymobile.utils.RatingIconMapper
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Фрагмент для перегляду детальної інформації про книгу.
@@ -43,8 +40,6 @@ class BookDetailFragment : Fragment() {
     private var _binding: FragmentBookDetailBinding? = null
     private val binding get() = _binding!!
 
-    /** Навігаційні аргументи, що містять `book_id` обраної книги. */
-    private val args: BookDetailFragmentArgs by navArgs()
     /** ViewModel, що керує логікою та станом цього екрану. */
     private val viewModel: BookDetailViewModel by viewModels()
 
@@ -97,9 +92,7 @@ class BookDetailFragment : Fragment() {
      * @param title Назва книги.
      */
     private fun updateToolbarTitle(title: String) {
-        val activity = requireActivity()
-        val toolbarTitleTextView = activity.findViewById<TextView>(R.id.toolbar_title_text)
-        toolbarTitleTextView?.text = title
+        (activity as? MainActivity)?.setToolbarTitle(title)
     }
 
     /**
@@ -130,22 +123,21 @@ class BookDetailFragment : Fragment() {
      */
     private fun setupReadStatusUI(book: com.example.bookdiarymobile.data.Book) {
         binding.buttonFavorite.isVisible = true
-        binding.labelRating.isVisible = true
-        binding.iconRatingStar.isVisible = true
-        binding.detailTextRating.isVisible = true
         binding.buttonMoveToRead.isVisible = false
 
-        book.rating?.let { ratingValue ->
-            binding.detailTextRating.text = ratingValue.toString()
-            when (ratingValue) {
-                5, 4 -> binding.iconRatingStar.setImageResource(R.drawable.ic_star_filled)
-                3 -> binding.iconRatingStar.setImageResource(R.drawable.ic_star_half)
-                else -> binding.iconRatingStar.setImageResource(R.drawable.ic_star_outline)
-            }
+        val starIconRes = book.rating?.let { RatingIconMapper.getStarIconRes(it) }
+        val hasValidRating = book.rating != null && starIconRes != null
+        binding.labelRating.isVisible = hasValidRating
+        binding.iconRatingStar.isVisible = hasValidRating
+        binding.detailTextRating.isVisible = hasValidRating
+        if (hasValidRating) {
+            binding.detailTextRating.text = book.rating.toString()
+            binding.iconRatingStar.setImageResource(starIconRes!!)
         }
 
+        binding.detailTextDate.isVisible = book.dateRead != null
         book.dateRead?.let {
-            binding.detailTextDate.text = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(Date(it))
+            binding.detailTextDate.text = DateFormatter.formatDisplayDate(it)
         }
 
         updateFavoriteButtonState(book.isFavorite)
@@ -160,7 +152,8 @@ class BookDetailFragment : Fragment() {
         binding.iconRatingStar.isVisible = false
         binding.detailTextRating.isVisible = false
         binding.buttonMoveToRead.isVisible = true
-        binding.detailTextDate.text = getString(R.string.added_on_date, SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(Date(book.dateAdded)))
+        binding.detailTextDate.isVisible = true
+        binding.detailTextDate.text = getString(R.string.added_on_date, DateFormatter.formatDisplayDate(book.dateAdded))
     }
 
     /**
@@ -210,7 +203,6 @@ class BookDetailFragment : Fragment() {
             val action = BookDetailFragmentDirections
                 .actionBookDetailFragmentToAddEditBookFragment(
                     bookId = currentBook.id,
-                    title = getString(R.string.title_update_read_book),
                     isTransitioningToRead = true
                 )
             navController.navigate(action)
@@ -219,16 +211,14 @@ class BookDetailFragment : Fragment() {
 
     /**
      * Створює та виконує дію навігації до екрану редагування [AddEditBookFragment].
-     * @param title Заголовок для екрану редагування.
      */
-    private fun navigateToEdit(title: String = "Edit Book") {
+    private fun navigateToEdit() {
         val currentBook = viewModel.book.value ?: return
         val navController = findNavController()
         if (navController.currentDestination?.id != R.id.bookDetailFragment) return
         val action = BookDetailFragmentDirections
             .actionBookDetailFragmentToAddEditBookFragment(
-                bookId = currentBook.id,
-                title = title
+                bookId = currentBook.id
             )
         navController.navigate(action)
     }

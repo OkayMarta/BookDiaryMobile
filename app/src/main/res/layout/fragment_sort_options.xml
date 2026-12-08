@@ -27,20 +27,20 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
                 android:gravity="center"
-                android:text="Sort by Date" />
+                android:text="@string/sort_by_date" />
             <RadioButton
                 android:id="@+id/radio_date_desc"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingVertical="8dp"
-                android:text="Date (Newest first)"
+                android:text="@string/sort_date_newest"
                 android:textSize="18sp" />
             <RadioButton
                 android:id="@+id/radio_date_asc"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingVertical="8dp"
-                android:text="Date (Oldest first)"
+                android:text="@string/sort_date_oldest"
                 android:textSize="18sp" />
 
             <com.google.android.material.divider.MaterialDivider
@@ -55,20 +55,20 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
                 android:gravity="center"
-                android:text="Sort by Title" />
+                android:text="@string/sort_by_title" />
             <RadioButton
                 android:id="@+id/radio_title_asc"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingVertical="8dp"
-                android:text="Title (A-Z)"
+                android:text="@string/sort_title_az"
                 android:textSize="18sp" />
             <RadioButton
                 android:id="@+id/radio_title_desc"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingVertical="8dp"
-                android:text="Title (Z-A)"
+                android:text="@string/sort_title_za"
                 android:textSize="18sp" />
 
             <com.google.android.material.divider.MaterialDivider
@@ -85,20 +85,20 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
                 android:gravity="center"
-                android:text="Sort by Rating" />
+                android:text="@string/sort_by_rating" />
             <RadioButton
                 android:id="@+id/radio_rating_desc"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingVertical="8dp"
-                android:text="Rating (Highest first)"
+                android:text="@string/sort_rating_highest"
                 android:textSize="18sp" />
             <RadioButton
                 android:id="@+id/radio_rating_asc"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingVertical="8dp"
-                android:text="Rating (Lowest first)"
+                android:text="@string/sort_rating_lowest"
                 android:textSize="18sp" />
 
         </RadioGroup>
@@ -109,7 +109,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:paddingVertical="12dp"
-        android:text="Apply"
+        android:text="@string/action_apply"
         android:textColor="@color/background_dark"
         android:textSize="16sp"
         app:backgroundTint="@color/text_secondary"

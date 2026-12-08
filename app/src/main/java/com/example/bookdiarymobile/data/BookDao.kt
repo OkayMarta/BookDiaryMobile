@@ -56,30 +56,6 @@ interface BookDao {
     fun getBookById(bookId: Int): Flow<Book?>
 
     /**
-     * Отримує список всіх прочитаних книг, відсортованих за датою прочитання (новіші спочатку).
-     *
-     * @return [Flow], що випромінює список книг зі статусом [BookStatus.READ].
-     */
-    @Query("SELECT * FROM books WHERE status = 'READ' ORDER BY date_read DESC")
-    fun getAllReadBooks(): Flow<List<Book>>
-
-    /**
-     * Отримує список всіх книг, запланованих до прочитання, відсортованих за датою додавання (новіші спочатку).
-     *
-     * @return [Flow], що випромінює список книг зі статусом [BookStatus.TO_READ].
-     */
-    @Query("SELECT * FROM books WHERE status = 'TO_READ' ORDER BY date_added DESC")
-    fun getAllToReadBooks(): Flow<List<Book>>
-
-    /**
-     * Отримує список улюблених книг.
-     *
-     * @return [Flow], що випромінює список книг, у яких поле `is_favorite` має значення `true`.
-     */
-    @Query("SELECT * FROM books WHERE is_favorite = 1")
-    fun getFavoriteBooks(): Flow<List<Book>>
-
-    /**
      * Повертає загальну кількість прочитаних книг.
      *
      * @return [Flow], що випромінює загальну кількість книг зі статусом [BookStatus.READ].

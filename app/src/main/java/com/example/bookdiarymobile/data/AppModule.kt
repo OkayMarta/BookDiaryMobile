@@ -60,21 +60,4 @@ object AppModule {
     fun provideBookDao(database: BookDatabase): BookDao {
         return database.bookDao()
     }
-
-    /**
-     * Надає синглтон-екземпляр [BookRepository].
-     *
-     * Репозиторій є посередником між шаром даних (DAO) та ViewModel.
-     *
-     * @param bookDao Екземпляр Data Access Object для роботи з книгами.
-     * @return Синглтон-екземпляр [BookRepository].
-     */
-    @Provides
-    @Singleton
-    fun provideBookRepository(
-        bookDao: BookDao,
-        @ApplicationContext context: Context
-    ): BookRepository {
-        return BookRepository(bookDao, context)
-    }
 }

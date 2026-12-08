@@ -99,12 +99,6 @@ class AddEditBookViewModel @Inject constructor(
             savedStateHandle[KEY_CROPPED_CACHE_PATH] = value
         }
 
-    var pendingActionName: String?
-        get() = savedStateHandle.get<String>(KEY_PENDING_ACTION)
-        set(value) {
-            savedStateHandle[KEY_PENDING_ACTION] = value
-        }
-
     var hasPopulatedForm: Boolean
         get() = savedStateHandle.get<Boolean>(KEY_HAS_POPULATED_FORM) ?: false
         set(value) {
@@ -307,7 +301,6 @@ class AddEditBookViewModel @Inject constructor(
         private const val KEY_CAMERA_PHOTO_URI = "camera_photo_uri"
         private const val KEY_CAMERA_PHOTO_PATH = "camera_photo_path"
         private const val KEY_CROPPED_CACHE_PATH = "cropped_cache_path"
-        private const val KEY_PENDING_ACTION = "pending_action"
         private const val KEY_HAS_POPULATED_FORM = "has_populated_form"
     }
 }

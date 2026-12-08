@@ -1,57 +1,21 @@
 package com.example.bookdiarymobile.ui
 
-import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.example.bookdiarymobile.R
-import com.example.bookdiarymobile.databinding.FragmentReadBinding
+import com.example.bookdiarymobile.data.ScreenType
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
  * Фрагмент для відображення списку прочитаних книг.
- *
- * Наслідує функціональність від [BaseBookListFragment], що надає спільну логіку
- * для відображення списків, сортування та пошуку. Цей клас лише надає
- * конкретну реалізацію для ViewModel, ViewBinding та навігації.
  */
 @AndroidEntryPoint
-class ReadFragment : BaseBookListFragment<FragmentReadBinding, ReadViewModel>(
-    // Передаємо функцію для інфлейту відповідного ViewBinding у конструктор базового класу
-    FragmentReadBinding::inflate
-) {
-    /**
-     * Конкретна ViewModel для цього екрану, отримана за допомогою делегата `viewModels`.
-     */
+class ReadFragment : BaseBookListFragment<ReadViewModel>() {
+
     override val viewModel: ReadViewModel by viewModels()
 
-    /**
-     * Реалізує абстрактний метод базового класу для налаштування UI.
-     * Встановлює [BookAdapter] для `RecyclerView`.
-     *
-     * @param adapter Адаптер, який потрібно встановити для RecyclerView.
-     */
-    override fun setupUI(adapter: BookAdapter) {
-        binding.recyclerViewBooks.adapter = adapter
-    }
+    override val emptyStateTextRes: Int = R.string.empty_state_read
 
-    /**
-     * Реалізує абстрактний метод для оновлення стану UI, коли список порожній.
-     * Показує або приховує текстове повідомлення та `RecyclerView`.
-     *
-     * @param isEmpty `true`, якщо список прочитаних книг порожній.
-     */
-    override fun updateEmptyState(isEmpty: Boolean) {
-        binding.textViewEmptyState.isVisible = isEmpty
-        binding.recyclerViewBooks.isVisible = !isEmpty
-    }
-
-    /**
-     * Реалізує навігацію до екрану деталей книги.
-     * Використовує `Action` з Navigation Component, згенерований спеціально
-     * для `ReadFragment`.
-     *
-     * @param bookId Ідентифікатор книги, до якої потрібно перейти.
-     */
     override fun navigateToBookDetail(bookId: Int) {
         val navController = findNavController()
         if (navController.currentDestination?.id != R.id.readFragment) return
@@ -64,7 +28,7 @@ class ReadFragment : BaseBookListFragment<FragmentReadBinding, ReadViewModel>(
         if (navController.currentDestination?.id != R.id.readFragment) return
         val action = ReadFragmentDirections.actionReadFragmentToSortOptionsFragment(
             currentSortOrder = viewModel.sortOrder.value,
-            sourceScreen = "READ"
+            sourceScreen = ScreenType.READ
         )
         navController.navigate(action)
     }

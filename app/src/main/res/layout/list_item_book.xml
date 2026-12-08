@@ -13,129 +13,140 @@
         android:layout_width="100dp"
         android:layout_height="150dp"
         android:background="#333333"
+        android:contentDescription="@string/book_cover_description"
         android:scaleType="centerCrop"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        tools:src="@tools:sample/backgrounds/scenic"
-        android:contentDescription="@string/book_cover_description" />
+        tools:src="@tools:sample/backgrounds/scenic" />
 
-    <!-- Назва книги -->
-    <TextView
-        android:id="@+id/text_view_title"
+    <!-- Правий блок контенту (minHeight збігається з висотою обкладинки, але росте при довгому тексті) -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/content_container"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:textColor="@color/text_primary"
-        android:textSize="18sp"
-        android:textStyle="bold"
+        android:minHeight="150dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/image_view_cover"
-        app:layout_constraintTop_toTopOf="@id/image_view_cover"
-        tools:text="Пригоди Гекльберрі Фінна" />
+        app:layout_constraintTop_toTopOf="parent">
 
-    <!-- Автор книги -->
-    <TextView
-        android:id="@+id/text_view_author"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:textColor="@color/text_secondary"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        app:layout_constraintEnd_toEndOf="@id/text_view_title"
-        app:layout_constraintStart_toStartOf="@id/text_view_title"
-        app:layout_constraintTop_toBottomOf="@id/text_view_title"
-        tools:text="Mark Twain" />
+        <!-- Назва книги -->
+        <TextView
+            android:id="@+id/text_view_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="Пригоди Гекльберрі Фінна" />
 
-    <!-- Опис/Нотатки -->
-    <TextView
-        android:id="@+id/text_view_description"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:textColor="@color/text_secondary"
-        android:textSize="14sp"
-        android:visibility="gone"
-        android:maxLines="2"
-        android:ellipsize="end"
-        app:layout_constraintEnd_toEndOf="@id/text_view_author"
-        app:layout_constraintStart_toStartOf="@id/text_view_author"
-        app:layout_constraintTop_toBottomOf="@id/text_view_author"
-        tools:text='"Adventures Of Huckleberry Finn" by Mark Twain'
-        tools:visibility="visible"/>
+        <!-- Автор книги -->
+        <TextView
+            android:id="@+id/text_view_author"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/text_secondary"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/text_view_title"
+            tools:text="Mark Twain" />
 
-    <!-- Дата прочитання -->
-    <TextView
-        android:id="@+id/text_view_date"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:layout_marginBottom="13dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/text_secondary"
-        android:textSize="17sp"
-        app:layout_constrainedWidth="true"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/icon_favorite_crown"
-        app:layout_constraintHorizontal_bias="0.0"
-        app:layout_constraintStart_toStartOf="@id/text_view_title"
-        app:layout_constraintTop_toBottomOf="@id/text_view_description"
-        app:layout_constraintVertical_bias="1.0"
-        app:layout_goneMarginTop="12dp"
-        tools:text="17.07.2025" />
+        <!-- Опис/Нотатки -->
+        <TextView
+            android:id="@+id/text_view_description"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/text_view_author"
+            tools:text='"Adventures Of Huckleberry Finn" by Mark Twain'
+            tools:visibility="visible" />
 
-    <!-- Іконка зірки -->
-    <ImageView
-        android:id="@+id/icon_rating_star"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:contentDescription="@null"
-        app:tint="@color/text_primary"
-        app:layout_constraintBottom_toBottomOf="@id/text_view_rating"
-        app:layout_constraintEnd_toStartOf="@id/text_view_rating"
-        app:layout_constraintTop_toTopOf="@id/text_view_rating"
-        tools:src="@drawable/ic_star_filled" />
+        <!-- Дата прочитання -->
+        <TextView
+            android:id="@+id/text_view_date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/text_secondary"
+            android:textSize="17sp"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/icon_favorite_crown"
+            app:layout_constraintHorizontal_bias="0.0"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/text_view_description"
+            app:layout_constraintVertical_bias="1.0"
+            app:layout_goneMarginTop="12dp"
+            tools:text="17.07.2025" />
 
-    <TextView
-        android:id="@+id/text_view_rating"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="2dp"
-        android:textColor="@color/text_primary"
-        android:textSize="26sp"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="@id/text_view_date"
-        app:layout_constraintEnd_toEndOf="parent"
-        tools:text="5" />
+        <!-- Іконка "Вибране" (корона) -->
+        <ImageView
+            android:id="@+id/icon_favorite_crown"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="8dp"
+            android:contentDescription="@string/favorite_indicator"
+            android:src="@drawable/ic_favorite_crown"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/icon_rating_star"
+            app:layout_constraintStart_toEndOf="@id/text_view_date"
+            app:layout_constraintTop_toBottomOf="@id/text_view_description"
+            app:layout_constraintVertical_bias="1.0"
+            app:layout_goneMarginTop="12dp"
+            app:tint="@color/text_primary"
+            tools:visibility="visible" />
 
-    <!-- Іконка "Вибране" (корона) -->
-    <ImageView
-        android:id="@+id/icon_favorite_crown"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:layout_marginStart="8dp"
-        android:layout_marginEnd="8dp"
-        android:contentDescription="@string/favorite_indicator"
-        android:src="@drawable/ic_favorite_crown"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@id/text_view_date"
-        app:layout_constraintEnd_toStartOf="@id/icon_rating_star"
-        app:layout_constraintStart_toEndOf="@id/text_view_date"
-        app:layout_constraintTop_toTopOf="@id/text_view_date"
-        app:tint="@color/text_primary"
-        tools:visibility="visible" />
+        <!-- Іконка зірки -->
+        <ImageView
+            android:id="@+id/icon_rating_star"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:contentDescription="@null"
+            app:layout_constraintBottom_toBottomOf="@id/text_view_rating"
+            app:layout_constraintEnd_toStartOf="@id/text_view_rating"
+            app:layout_constraintTop_toTopOf="@id/text_view_rating"
+            app:tint="@color/text_primary"
+            tools:src="@drawable/ic_star_filled" />
 
-    <androidx.constraintlayout.widget.Barrier
-        android:id="@+id/bottom_content_barrier"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        app:barrierDirection="bottom"
-        app:constraint_referenced_ids="image_view_cover, text_view_date, text_view_rating, icon_favorite_crown" />
+        <TextView
+            android:id="@+id/text_view_rating"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="2dp"
+            android:layout_marginTop="12dp"
+            android:textColor="@color/text_primary"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/text_view_description"
+            app:layout_constraintVertical_bias="1.0"
+            app:layout_goneMarginTop="12dp"
+            tools:text="5" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Розділювач -->
     <View
@@ -147,6 +158,6 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/bottom_content_barrier" />
+        app:layout_constraintTop_toBottomOf="@id/content_container" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

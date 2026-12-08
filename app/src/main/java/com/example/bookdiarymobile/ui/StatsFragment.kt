@@ -83,7 +83,7 @@ class StatsFragment : Fragment() {
 
                     val period = state.selectedPeriod
                     // Оновлюємо UI останніми даними зі стану.
-                    binding.textSelectedPeriod.text = "${months[period.month]} ${period.year}"
+                    binding.textSelectedPeriod.text = getString(R.string.stats_selected_period, months[period.month], period.year)
                     binding.labelStatsMonth.text = getString(R.string.stats_in_month_year, months[period.month], period.year)
                     binding.labelStatsYear.text = getString(R.string.stats_in_year, period.year)
                     binding.textStatsMonth.text = state.booksInMonth.toString()

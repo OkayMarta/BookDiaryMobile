@@ -30,6 +30,7 @@ import com.bumptech.glide.Glide
 import com.example.bookdiarymobile.R
 import com.example.bookdiarymobile.data.BookStatus
 import com.example.bookdiarymobile.databinding.FragmentAddEditBookBinding
+import com.example.bookdiarymobile.utils.CoverPathResolver
 import com.google.android.material.textfield.TextInputEditText
 import com.yalantis.ucrop.UCrop
 import dagger.hilt.android.AndroidEntryPoint
@@ -317,12 +318,13 @@ class AddEditBookFragment : Fragment() {
      */
     private fun updateCoverPreview(existingCoverPath: String?) {
         val selectedUri = viewModel.selectedImageUri
+        val resolvedExistingFile = CoverPathResolver.resolve(requireContext(), existingCoverPath)
         when {
             selectedUri != null -> {
                 Glide.with(this@AddEditBookFragment).load(selectedUri).into(binding.imageViewAddCover)
             }
-            existingCoverPath != null -> {
-                Glide.with(this@AddEditBookFragment).load(existingCoverPath).into(binding.imageViewAddCover)
+            resolvedExistingFile != null -> {
+                Glide.with(this@AddEditBookFragment).load(resolvedExistingFile).into(binding.imageViewAddCover)
             }
             else -> {
                 Glide.with(this@AddEditBookFragment).clear(binding.imageViewAddCover)

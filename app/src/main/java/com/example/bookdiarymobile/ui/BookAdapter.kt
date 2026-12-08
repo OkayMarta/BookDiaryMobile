@@ -12,6 +12,7 @@ import com.bumptech.glide.Glide
 import com.example.bookdiarymobile.R
 import com.example.bookdiarymobile.data.Book
 import com.example.bookdiarymobile.data.BookStatus
+import com.example.bookdiarymobile.utils.CoverPathResolver
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -121,9 +122,10 @@ class BookAdapter(
                 dateTextView.visibility = View.VISIBLE
             }
 
-            if (book.coverImagePath != null) {
+            val coverFile = CoverPathResolver.resolve(itemView.context, book.coverImagePath)
+            if (coverFile != null) {
                 Glide.with(itemView.context)
-                    .load(book.coverImagePath)
+                    .load(coverFile)
                     .placeholder(R.drawable.placeholder_cover)
                     .into(coverImageView)
             } else {

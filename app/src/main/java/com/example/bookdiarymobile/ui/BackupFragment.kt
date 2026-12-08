@@ -8,6 +8,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -44,6 +45,8 @@ class BackupFragment : Fragment() {
 
     /** Діалогове вікно для відображення прогресу операцій експорту/імпорту. */
     private var progressDialog: Dialog? = null
+    private var progressDialogBinding: DialogProgressBinding? = null
+    private var activeAlertDialog: AlertDialog? = null
 
     /**
      * ActivityResultLauncher для запуску системного діалогу "Зберегти як...".
@@ -52,7 +55,7 @@ class BackupFragment : Fragment() {
      */
     private val createDocumentLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-            uri?.let { viewModel.exportData(requireContext(), it) }
+            uri?.let { viewModel.exportData(it) }
         }
 
     /**
@@ -61,7 +64,7 @@ class BackupFragment : Fragment() {
      * Перед початком імпорту відображається діалог з попередженням.
      */
     private val openDocumentLauncher =
-        registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             uri?.let { showImportConfirmationDialog(it) }
         }
 
@@ -83,7 +86,9 @@ class BackupFragment : Fragment() {
         }
 
         binding.buttonImport.setOnClickListener {
-            openDocumentLauncher.launch("application/zip")
+            openDocumentLauncher.launch(
+                arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+            )
         }
 
         observeExportStatus()
@@ -96,12 +101,13 @@ class BackupFragment : Fragment() {
      * @param uri URI ZIP-архіву, який буде імпортовано.
      */
     private fun showImportConfirmationDialog(uri: Uri) {
-        MaterialAlertDialogBuilder(requireContext())
+        activeAlertDialog?.dismiss()
+        activeAlertDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(getString(R.string.import_warning_title))
             .setMessage(getString(R.string.import_warning_message))
             .setNegativeButton(getString(R.string.dialog_cancel), null)
             .setPositiveButton(getString(R.string.import_action_confirm)) { _, _ ->
-                viewModel.importData(requireContext(), uri)
+                viewModel.importData(uri)
             }
             .show()
     }
@@ -172,14 +178,16 @@ class BackupFragment : Fragment() {
     private fun showProgressDialog(message: String) {
         if (progressDialog == null) {
             val dialogBinding = DialogProgressBinding.inflate(LayoutInflater.from(requireContext()))
-            dialogBinding.textProgressMessage.text = message
-
+            progressDialogBinding = dialogBinding
             progressDialog = MaterialAlertDialogBuilder(requireContext())
                 .setView(dialogBinding.root)
                 .setCancelable(false)
                 .create()
         }
-        progressDialog?.show()
+        progressDialogBinding?.textProgressMessage?.text = message
+        if (progressDialog?.isShowing != true) {
+            progressDialog?.show()
+        }
     }
 
     /**
@@ -188,13 +196,15 @@ class BackupFragment : Fragment() {
     private fun dismissProgressDialog() {
         progressDialog?.dismiss()
         progressDialog = null
+        progressDialogBinding = null
     }
 
     /**
      * Відображає діалог з результатом операції (успіх/невдача).
      */
     private fun showResultDialog(isSuccess: Boolean, message: String) {
-        MaterialAlertDialogBuilder(requireContext())
+        activeAlertDialog?.dismiss()
+        activeAlertDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(if (isSuccess) "Success" else "Failed")
             .setMessage(message)
             .setPositiveButton(getString(R.string.dialog_ok), null)
@@ -206,7 +216,8 @@ class BackupFragment : Fragment() {
      * і вимагає перезапуску додатку для застосування змін.
      */
     private fun showRestartDialog(title: String, message: String) {
-        MaterialAlertDialogBuilder(requireContext())
+        activeAlertDialog?.dismiss()
+        activeAlertDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(title)
             .setMessage(message)
             .setPositiveButton(getString(R.string.dialog_ok)) { _, _ ->
@@ -226,15 +237,18 @@ class BackupFragment : Fragment() {
         val context = requireContext().applicationContext
         val packageManager = context.packageManager
         val intent = packageManager.getLaunchIntentForPackage(context.packageName)
-        val componentName = intent!!.component
+        val componentName = intent?.component ?: return
         val mainIntent = Intent.makeRestartActivityTask(componentName)
         context.startActivity(mainIntent)
+        activity?.finishAffinity()
         Runtime.getRuntime().exit(0)
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
         dismissProgressDialog()
+        activeAlertDialog?.dismiss()
+        activeAlertDialog = null
         _binding = null
     }
 }

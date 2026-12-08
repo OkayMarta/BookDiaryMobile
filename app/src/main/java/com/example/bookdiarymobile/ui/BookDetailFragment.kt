@@ -19,6 +19,7 @@ import com.bumptech.glide.Glide
 import com.example.bookdiarymobile.R
 import com.example.bookdiarymobile.data.BookStatus
 import com.example.bookdiarymobile.databinding.FragmentBookDetailBinding
+import com.example.bookdiarymobile.utils.CoverPathResolver
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
@@ -182,9 +183,10 @@ class BookDetailFragment : Fragment() {
      * @param coverPath Шлях до файлу обкладинки або null.
      */
     private fun loadCoverImage(coverPath: String?) {
-        if (coverPath != null) {
+        val coverFile = CoverPathResolver.resolve(requireContext(), coverPath)
+        if (coverFile != null) {
             Glide.with(this@BookDetailFragment)
-                .load(coverPath)
+                .load(coverFile)
                 .placeholder(R.drawable.placeholder_cover)
                 .into(binding.detailImageCover)
         } else {

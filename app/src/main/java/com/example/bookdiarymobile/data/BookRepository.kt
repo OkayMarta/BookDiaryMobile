@@ -1,11 +1,14 @@
 package com.example.bookdiarymobile.data
 
+import android.content.Context
 import android.util.Log
 import androidx.sqlite.db.SimpleSQLiteQuery
+import com.example.bookdiarymobile.utils.CoverPathResolver
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -19,7 +22,10 @@ import javax.inject.Singleton
  * @property bookDao Екземпляр DAO, що надається через Hilt для взаємодії з базою даних.
  */
 @Singleton
-class BookRepository @Inject constructor(private val bookDao: BookDao) {
+class BookRepository @Inject constructor(
+    private val bookDao: BookDao,
+    @ApplicationContext private val appContext: Context
+) {
 
     /**
      * Отримує потік ([Flow]) з однією книгою за її унікальним ідентифікатором.
@@ -59,8 +65,8 @@ class BookRepository @Inject constructor(private val bookDao: BookDao) {
         book.coverImagePath?.let { path ->
             withContext(Dispatchers.IO) {
                 try {
-                    val coverFile = File(path)
-                    if (coverFile.exists()) {
+                    val coverFile = CoverPathResolver.resolve(appContext, path)
+                    if (coverFile != null && coverFile.exists()) {
                         coverFile.delete()
                     }
                 } catch (e: Exception) {
@@ -133,16 +139,11 @@ class BookRepository @Inject constructor(private val bookDao: BookDao) {
             ScreenType.FAVORITES -> queryBuilder.append("is_favorite = 1")
         }
 
-        // Крок 2: Додавання умови пошуку, якщо пошуковий запит не порожній
-        if (searchQuery.isNotEmpty()) {
-            queryBuilder.append(" AND (title LIKE '%' || ? || '%' OR author LIKE '%' || ? || '%')")
-        }
-
-        // Крок 3: Додавання сортування
+        // Крок 2: Додавання сортування (з локалізованим порівнянням для назв)
         queryBuilder.append(" ORDER BY ")
         when (sortOrder) {
-            SortOrder.TITLE_ASC -> queryBuilder.append("title ASC")
-            SortOrder.TITLE_DESC -> queryBuilder.append("title DESC")
+            SortOrder.TITLE_ASC -> queryBuilder.append("title COLLATE LOCALIZED ASC")
+            SortOrder.TITLE_DESC -> queryBuilder.append("title COLLATE LOCALIZED DESC")
             SortOrder.DATE_READ_ASC -> queryBuilder.append("date_read ASC")
             SortOrder.DATE_READ_DESC -> queryBuilder.append("date_read DESC")
             SortOrder.RATING_ASC -> queryBuilder.append("rating ASC")
@@ -151,10 +152,19 @@ class BookRepository @Inject constructor(private val bookDao: BookDao) {
             SortOrder.DATE_ADDED_DESC -> queryBuilder.append("date_added DESC")
         }
 
-        val sqlQuery = queryBuilder.toString()
-        val args = if (searchQuery.isNotEmpty()) arrayOf(searchQuery, searchQuery) else emptyArray()
-
-        // Виконання "сирого" запиту через DAO
-        return bookDao.getBooksWithQuery(SimpleSQLiteQuery(sqlQuery, args))
+        val booksFlow = bookDao.getBooksWithQuery(SimpleSQLiteQuery(queryBuilder.toString()))
+        val trimmedQuery = searchQuery.trim()
+        // Крок 3: Пошук у Kotlin забезпечує коректну нечутливість до регістру для Unicode/кирилиці
+        // та захист від спецсимволів SQL LIKE ('%', '_').
+        return if (trimmedQuery.isEmpty()) {
+            booksFlow
+        } else {
+            booksFlow.map { books ->
+                books.filter { book ->
+                    book.title.contains(trimmedQuery, ignoreCase = true) ||
+                        book.author.contains(trimmedQuery, ignoreCase = true)
+                }
+            }
+        }
     }
 }

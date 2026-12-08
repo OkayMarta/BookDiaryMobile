@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.bookdiarymobile.data.Book
 import com.example.bookdiarymobile.data.BookRepository
 import com.example.bookdiarymobile.data.BookStatus
+import com.example.bookdiarymobile.utils.CoverPathResolver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -229,7 +230,9 @@ class AddEditBookViewModel @Inject constructor(
                     if (newCoverPath != null && newCoverPath != existingBook.coverImagePath) {
                         existingBook.coverImagePath?.let { oldPath ->
                             withContext(Dispatchers.IO) {
-                                deleteFileSafely(oldPath)
+                                CoverPathResolver.resolve(appContext, oldPath)?.let { oldFile ->
+                                    deleteFileSafely(oldFile.absolutePath)
+                                }
                             }
                         }
                     }
@@ -256,7 +259,7 @@ class AddEditBookViewModel @Inject constructor(
     private fun copyImageToInternalStorage(uri: Uri): String? {
         return try {
             val inputStream = appContext.contentResolver.openInputStream(uri) ?: return null
-            val coversDir = File(appContext.filesDir, "covers")
+            val coversDir = CoverPathResolver.getCoversDir(appContext)
             if (!coversDir.exists()) coversDir.mkdirs()
             val fileName = "${UUID.randomUUID()}.jpg"
             val file = File(coversDir, fileName)
@@ -265,7 +268,7 @@ class AddEditBookViewModel @Inject constructor(
                     input.copyTo(output)
                 }
             }
-            file.absolutePath
+            CoverPathResolver.toRelativePath(fileName)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to copy cover image to internal storage", e)
             null

@@ -71,7 +71,10 @@ object AppModule {
      */
     @Provides
     @Singleton
-    fun provideBookRepository(bookDao: BookDao): BookRepository {
-        return BookRepository(bookDao)
+    fun provideBookRepository(
+        bookDao: BookDao,
+        @ApplicationContext context: Context
+    ): BookRepository {
+        return BookRepository(bookDao, context)
     }
 }

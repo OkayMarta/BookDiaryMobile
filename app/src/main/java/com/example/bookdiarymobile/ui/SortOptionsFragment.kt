@@ -53,7 +53,9 @@ class SortOptionsFragment : Fragment() {
         val isForToReadList = args.sourceScreen == "TO_READ"
 
         setupVisibility(isForToReadList)
-        preselectCurrentSortOrder(binding.radioGroupSort, args.currentSortOrder)
+        if (savedInstanceState == null) {
+            preselectCurrentSortOrder(binding.radioGroupSort, args.currentSortOrder)
+        }
 
         binding.buttonApplySort.setOnClickListener {
             val selectedOptionId = binding.radioGroupSort.checkedRadioButtonId

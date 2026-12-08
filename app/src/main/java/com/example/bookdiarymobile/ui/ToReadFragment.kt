@@ -3,6 +3,7 @@ package com.example.bookdiarymobile.ui
 import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
+import com.example.bookdiarymobile.R
 import com.example.bookdiarymobile.databinding.FragmentToReadBinding
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -52,20 +53,19 @@ class ToReadFragment : BaseBookListFragment<FragmentToReadBinding, ToReadViewMod
      * @param bookId Ідентифікатор книги, до якої потрібно перейти.
      */
     override fun navigateToBookDetail(bookId: Int) {
+        val navController = findNavController()
+        if (navController.currentDestination?.id != R.id.toReadFragment) return
         val action = ToReadFragmentDirections.actionToReadFragmentToBookDetailFragment(bookId)
-        findNavController().navigate(action)
+        navController.navigate(action)
     }
 
-    /**
-     * Реалізує навігацію до екрану вибору параметрів сортування.
-     * Передає поточний порядок сортування та ідентифікатор поточного екрану ("TO_READ")
-     * як аргументи, щоб екран сортування міг відобразити відповідні опції.
-     */
     override fun navigateToSortOptions() {
+        val navController = findNavController()
+        if (navController.currentDestination?.id != R.id.toReadFragment) return
         val action = ToReadFragmentDirections.actionToReadFragmentToSortOptionsFragment(
             currentSortOrder = viewModel.sortOrder.value,
-            sourceScreen = "TO_READ" // Ідентифікатор для налаштування списку сортувань
+            sourceScreen = "TO_READ"
         )
-        findNavController().navigate(action)
+        navController.navigate(action)
     }
 }

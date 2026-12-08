@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bookdiarymobile.data.BookRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -66,48 +67,26 @@ class StatsViewModel @Inject constructor(repository: BookRepository) : ViewModel
         )
     )
 
-    /**
-     * Реактивний потік, що динамічно обчислює статистику для вибраного періоду.
-     *
-     * - `flatMapLatest`: Слухає зміни в `_selectedPeriod`. Коли період змінюється,
-     *   він скасовує попередній запит до БД і запускає новий.
-     * - `combine`: Виконує два запити до репозиторію одночасно (для місяця та року)
-     *   і об'єднує їх результати в одну пару `(monthCount, yearCount)`.
-     * - `stateIn`: Перетворює потік на "гарячий" [StateFlow], що кешує останній результат.
-     */
-    private val periodStats: StateFlow<Pair<Int, Int>> = _selectedPeriod.flatMapLatest { period ->
-        val (monthStart, monthEnd) = calculateMonthTimestamps(period.year, period.month)
-        val (yearStart, yearEnd) = calculateYearTimestamps(period.year)
-
-        combine(
-            repository.getBooksReadCountBetween(monthStart, monthEnd),
-            repository.getBooksReadCountForYear(yearStart, yearEnd)
-        ) { monthCount, yearCount ->
-            Pair(monthCount, yearCount)
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), Pair(0, 0))
-
-    /**
-     * Основний потік стану UI, на який підписується [StatsFragment].
-     *
-     * Він комбінує дані з трьох джерел:
-     * 1. Загальна кількість прочитаних книг (`getTotalBooksRead`).
-     * 2. Статистика за період (`periodStats`).
-     * 3. Сам вибраний період (`_selectedPeriod`).
-     *
-     * Результатом є готовий об'єкт [StatsUiState], який містить усі дані для відображення.
-     * `initialValue` встановлює `isLoading = true`, щоб UI міг показати індикатор завантаження.
-     */
+    @OptIn(ExperimentalCoroutinesApi::class)
     val stats: StateFlow<StatsUiState> = combine(
         repository.getTotalBooksRead(),
-        periodStats,
-        _selectedPeriod
-    ) { total, periodCounts, period ->
+        _selectedPeriod.flatMapLatest { period ->
+            val (monthStart, monthEnd) = calculateMonthTimestamps(period.year, period.month)
+            val (yearStart, yearEnd) = calculateYearTimestamps(period.year)
+
+            combine(
+                repository.getBooksReadCountBetween(monthStart, monthEnd),
+                repository.getBooksReadCountForYear(yearStart, yearEnd)
+            ) { monthCount, yearCount ->
+                Triple(period, monthCount, yearCount)
+            }
+        }
+    ) { total, (period, monthCount, yearCount) ->
         StatsUiState(
             totalBooks = total,
             selectedPeriod = period,
-            booksInMonth = periodCounts.first,
-            booksInYear = periodCounts.second,
+            booksInMonth = monthCount,
+            booksInYear = yearCount,
             isLoading = false
         )
     }.stateIn(

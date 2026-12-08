@@ -105,6 +105,7 @@ abstract class BaseBookListFragment<VB : ViewBinding, VM : BaseBookListViewModel
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.books.collect { books ->
+                    if (books == null) return@collect
                     // Оновлюємо стан "порожнього списку"
                     updateEmptyState(books.isEmpty())
                     // Передаємо новий список в адаптер

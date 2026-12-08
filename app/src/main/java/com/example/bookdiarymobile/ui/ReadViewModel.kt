@@ -1,5 +1,6 @@
 package com.example.bookdiarymobile.ui
 
+import androidx.lifecycle.SavedStateHandle
 import com.example.bookdiarymobile.data.BookRepository
 import com.example.bookdiarymobile.data.ScreenType
 import com.example.bookdiarymobile.data.SortOrder
@@ -19,8 +20,9 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class ReadViewModel @Inject constructor(
-    repository: BookRepository
-) : BaseBookListViewModel(repository) {
+    repository: BookRepository,
+    savedStateHandle: SavedStateHandle
+) : BaseBookListViewModel(repository, savedStateHandle) {
 
     /**
      * Визначає тип екрану як [ScreenType.READ].

@@ -3,11 +3,13 @@ package com.example.bookdiarymobile.ui
 import android.Manifest
 import android.app.Activity
 import android.app.DatePickerDialog
+import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -31,9 +33,10 @@ import com.example.bookdiarymobile.databinding.FragmentAddEditBookBinding
 import com.google.android.material.textfield.TextInputEditText
 import com.yalantis.ucrop.UCrop
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -65,22 +68,21 @@ class AddEditBookFragment : Fragment() {
     /** ViewModel, що керує логікою та станом цього екрану. */
     private val viewModel: AddEditBookViewModel by viewModels()
 
-    /** URI нового зображення, вибраного користувачем (після обрізки). */
-    private var selectedImageUri: Uri? = null
-    /** Шлях до поточного файлу обкладинки (для режиму редагування). */
-    private var currentCoverPath: String? = null
-    /** Вибрана дата прочитання у форматі мілісекунд (timestamp). */
-    private var selectedDateInMillis: Long? = null
-
-    /** URI для тимчасового зберігання фотографії, зробленої камерою. */
-    private var cameraPhotoUri: Uri? = null
+    private var datePickerDialog: DatePickerDialog? = null
 
     /**
      * Перелічення для визначення дії, яку потрібно виконати після
      * отримання дозволів від користувача.
      */
     private enum class PendingAction { NONE, SELECT_FROM_GALLERY, TAKE_PHOTO }
-    private var pendingAction = PendingAction.NONE
+
+    private var pendingAction: PendingAction
+        get() = viewModel.pendingActionName?.let {
+            runCatching { PendingAction.valueOf(it) }.getOrDefault(PendingAction.NONE)
+        } ?: PendingAction.NONE
+        set(value) {
+            viewModel.pendingActionName = value.name
+        }
 
     /**
      * ActivityResultLauncher для запиту дозволів (камера, доступ до сховища).
@@ -132,8 +134,13 @@ class AddEditBookFragment : Fragment() {
         ActivityResultContracts.TakePicture()
     ) { success: Boolean ->
         if (success) {
-            cameraPhotoUri?.let { launchUCrop(it) }
+            viewModel.cameraPhotoUri?.let { launchUCrop(it) }
+                ?: run {
+                    viewModel.cleanupCameraTempFile()
+                    Toast.makeText(requireContext(), "Failed to capture image.", Toast.LENGTH_SHORT).show()
+                }
         } else {
+            viewModel.cleanupCameraTempFile()
             Toast.makeText(requireContext(), "Failed to capture image.", Toast.LENGTH_SHORT).show()
         }
     }
@@ -144,10 +151,11 @@ class AddEditBookFragment : Fragment() {
      * нове зображення в `ImageView`.
      */
     private val cropImageLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        viewModel.cleanupCameraTempFile()
         if (result.resultCode == Activity.RESULT_OK) {
             val resultUri = result.data?.let { UCrop.getOutput(it) }
             resultUri?.let {
-                selectedImageUri = it
+                viewModel.onCroppedImageSelected(it, it.path)
                 _binding?.let { b -> Glide.with(this).load(it).into(b.imageViewAddCover) }
             }
         } else if (result.resultCode == UCrop.RESULT_ERROR) {
@@ -169,8 +177,8 @@ class AddEditBookFragment : Fragment() {
 
         setupSpinner()
         setupClickListeners()
-        setDefaultDateIfNeeded(savedInstanceState)
-        observeUiState(savedInstanceState)
+        restoreOrInitTransientState()
+        observeUiState()
     }
 
     /**
@@ -204,37 +212,75 @@ class AddEditBookFragment : Fragment() {
     }
 
     /**
-     * Встановлює поточну дату як дату прочитання за замовчуванням, якщо
-     * книга створюється зі статусом "Прочитано" або переноситься у цей статус.
+     * Відновлює дату та вибрану обкладинку зі стану ViewModel або встановлює
+     * поточну дату за замовчуванням для нової прочитаної книги / переходу в "Прочитано".
      */
-    private fun setDefaultDateIfNeeded(savedInstanceState: Bundle?) {
+    private fun restoreOrInitTransientState() {
         val shouldSetDefaultDate = (navArgs.isTransitioningToRead || navArgs.bookStatus == "READ")
-        if (shouldSetDefaultDate && savedInstanceState == null) {
-            selectedDateInMillis = System.currentTimeMillis()
-            binding.editTextDateRead.setText(formatDate(selectedDateInMillis!!))
+        if (shouldSetDefaultDate && viewModel.selectedDateInMillis == null) {
+            viewModel.selectedDateInMillis = System.currentTimeMillis()
+        }
+        viewModel.selectedDateInMillis?.let { date ->
+            binding.editTextDateRead.setText(formatDate(date))
+        }
+        viewModel.selectedImageUri?.let { uri ->
+            Glide.with(this).load(uri).into(binding.imageViewAddCover)
         }
     }
 
     /**
-     * Підписується на оновлення стану UI ([AddEditBookViewModel.uiState])
-     * та заповнює поля форми даними книги в режимі редагування.
+     * Підписується на оновлення стану UI ([AddEditBookViewModel.uiState]),
+     * стан збереження та одноразові події.
      */
-    private fun observeUiState(savedInstanceState: Bundle?) {
+    private fun observeUiState() {
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.uiState.collect { book ->
-                    val isNewBook = (book == null)
-                    val statusForVisibility = book?.status ?: navArgs.bookStatus?.let { BookStatus.valueOf(it) } ?: BookStatus.TO_READ
-                    val isReadMode = (statusForVisibility == BookStatus.READ || navArgs.isTransitioningToRead)
+                launch {
+                    viewModel.uiState.collect { book ->
+                        val statusForVisibility = book?.status ?: navArgs.bookStatus?.let { BookStatus.valueOf(it) } ?: BookStatus.TO_READ
+                        val isReadMode = (statusForVisibility == BookStatus.READ || navArgs.isTransitioningToRead)
 
-                    // Адаптація UI залежно від статусу книги
-                    binding.labelDateRead.isVisible = isReadMode
-                    binding.editTextDateRead.isVisible = isReadMode
-                    binding.labelRatingEdit.isVisible = isReadMode
-                    binding.ratingBarEdit.isVisible = isReadMode
+                        // Адаптація UI залежно від статусу книги
+                        binding.labelDateRead.isVisible = isReadMode
+                        binding.editTextDateRead.isVisible = isReadMode
+                        binding.labelRatingEdit.isVisible = isReadMode
+                        binding.ratingBarEdit.isVisible = isReadMode
 
-                    if (!isNewBook) {
-                        populateForm(book!!, savedInstanceState)
+                        if (book != null && !viewModel.hasPopulatedForm) {
+                            populateForm(book)
+                            viewModel.hasPopulatedForm = true
+                        }
+                        updateCoverPreview(book?.coverImagePath)
+                    }
+                }
+                launch {
+                    viewModel.isSaving.collect { saving ->
+                        binding.buttonSave.isEnabled = !saving
+                    }
+                }
+                launch {
+                    viewModel.events.collect { event ->
+                        when (event) {
+                            AddEditBookEvent.SaveSuccess -> {
+                                if (findNavController().currentDestination?.id == R.id.addEditBookFragment) {
+                                    findNavController().navigateUp()
+                                }
+                            }
+                            AddEditBookEvent.CoverSaveFailed -> {
+                                Toast.makeText(
+                                    requireContext(),
+                                    "Failed to save cover image. Please try again.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                            AddEditBookEvent.BookNotLoaded -> {
+                                Toast.makeText(
+                                    requireContext(),
+                                    "Book data is still loading. Please try again.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
                     }
                 }
             }
@@ -242,20 +288,19 @@ class AddEditBookFragment : Fragment() {
     }
 
     /**
-     * Заповнює поля форми даними з об'єкта [com.example.bookdiarymobile.data.Book].
+     * Заповнює редаговані поля форми даними з об'єкта [com.example.bookdiarymobile.data.Book]
+     * один раз на початку сесії редагування.
      */
-    private fun populateForm(book: com.example.bookdiarymobile.data.Book, savedInstanceState: Bundle?) {
+    private fun populateForm(book: com.example.bookdiarymobile.data.Book) {
         val shouldSetDefaultDate = (navArgs.isTransitioningToRead || navArgs.bookStatus == "READ")
 
-        currentCoverPath = book.coverImagePath
         binding.editTextTitle.setText(book.title)
         binding.editTextAuthor.setText(book.author)
         binding.editTextDescription.setText(book.description)
 
-        // Відновлюємо дату лише якщо це не перехід в "прочитано" або після зміни конфігурації
-        if (savedInstanceState != null || !shouldSetDefaultDate) {
+        if (!shouldSetDefaultDate && viewModel.selectedDateInMillis == null) {
             book.dateRead?.let { date ->
-                selectedDateInMillis = date
+                viewModel.selectedDateInMillis = date
                 binding.editTextDateRead.setText(formatDate(date))
             }
         }
@@ -265,14 +310,24 @@ class AddEditBookFragment : Fragment() {
         val genres = resources.getStringArray(R.array.book_genres)
         val genrePosition = genres.indexOf(book.genre)
         binding.spinnerGenre.setSelection(if (genrePosition >= 0) genrePosition else 0)
+    }
 
-        // Завантажуємо обкладинку, якщо вона є і користувач не вибрав нову
-        if (book.coverImagePath != null) {
-            if (selectedImageUri == null) {
-                Glide.with(this@AddEditBookFragment).load(book.coverImagePath).into(binding.imageViewAddCover)
+    /**
+     * Оновлює прев'ю обкладинки з пріоритетом для щойно вибраного зображення.
+     */
+    private fun updateCoverPreview(existingCoverPath: String?) {
+        val selectedUri = viewModel.selectedImageUri
+        when {
+            selectedUri != null -> {
+                Glide.with(this@AddEditBookFragment).load(selectedUri).into(binding.imageViewAddCover)
             }
-        } else {
-            binding.imageViewAddCover.setImageResource(R.drawable.placeholder_cover_sharp)
+            existingCoverPath != null -> {
+                Glide.with(this@AddEditBookFragment).load(existingCoverPath).into(binding.imageViewAddCover)
+            }
+            else -> {
+                Glide.with(this@AddEditBookFragment).clear(binding.imageViewAddCover)
+                binding.imageViewAddCover.setImageResource(R.drawable.placeholder_cover_sharp)
+            }
         }
     }
 
@@ -292,7 +347,7 @@ class AddEditBookFragment : Fragment() {
 
         // Додаткова валідація для книг зі статусом "Прочитано"
         if (isBecomingRead) {
-            if (selectedDateInMillis == null) {
+            if (viewModel.selectedDateInMillis == null) {
                 Toast.makeText(context, "Please select a read date", Toast.LENGTH_SHORT).show()
                 return
             }
@@ -302,14 +357,20 @@ class AddEditBookFragment : Fragment() {
             }
         }
 
-        val newCoverPath = selectedImageUri?.let { uri -> copyImageToInternalStorage(uri) } ?: currentCoverPath
-
-        viewModel.saveBook(title, author, description, newCoverPath, selectedDateInMillis, ratingValue, selectedGenre)
-        findNavController().navigateUp()
+        viewModel.saveBook(
+            title = title,
+            author = author,
+            description = description,
+            dateRead = if (isBecomingRead) viewModel.selectedDateInMillis else null,
+            rating = if (isBecomingRead) ratingValue else null,
+            genre = selectedGenre
+        )
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        datePickerDialog?.dismiss()
+        datePickerDialog = null
         _binding = null // Запобігання витоку пам'яті
     }
 
@@ -344,27 +405,50 @@ class AddEditBookFragment : Fragment() {
     }
 
     /**
-     * Створює тимчасовий файл для фото та запускає камеру.
+     * Створює тимчасовий файл для фото у фоновому потоці та безпечно запускає камеру.
      */
     private fun launchCamera() {
-        createImageFileUri()?.let { uri ->
-            cameraPhotoUri = uri
-            takePictureLauncher.launch(uri)
+        val context = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val created = withContext(Dispatchers.IO) {
+                createImageFileAndUri(context)
+            }
+            if (created == null) {
+                Toast.makeText(requireContext(), "Failed to prepare camera file.", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val (file, uri) = created
+            viewModel.cameraPhotoPath = file.absolutePath
+            viewModel.cameraPhotoUri = uri
+            try {
+                takePictureLauncher.launch(uri)
+            } catch (e: ActivityNotFoundException) {
+                Log.e("AddEditBookFragment", "No camera app available", e)
+                viewModel.cleanupCameraTempFile()
+                Toast.makeText(requireContext(), "No camera app found on this device.", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
     /**
-     * Створює тимчасовий файл у зовнішньому сховищі та повертає його URI.
-     * Використовує [FileProvider] для безпечного надання доступу до файлу для додатку камери.
-     * @return [Uri] створеного файлу або `null` у разі помилки.
+     * Створює тимчасовий файл у зовнішньому сховищі та повертає пару (File, Uri).
      */
-    @Throws(IOException::class)
-    private fun createImageFileUri(): Uri? {
-        val timeStamp: String = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        val storageDir: File? = requireContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES)
-        val file = File.createTempFile("JPEG_${timeStamp}_", ".jpg", storageDir)
-        val authority = "${requireContext().packageName}.fileprovider"
-        return FileProvider.getUriForFile(requireContext(), authority, file)
+    private fun createImageFileAndUri(context: android.content.Context): Pair<File, Uri>? {
+        return try {
+            val timeStamp: String = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+            val storageDir: File = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: return null
+            if (!storageDir.exists()) storageDir.mkdirs()
+            val file = File.createTempFile("JPEG_${timeStamp}_", ".jpg", storageDir)
+            val authority = "${context.packageName}.fileprovider"
+            val uri = FileProvider.getUriForFile(context, authority, file)
+            file to uri
+        } catch (e: IOException) {
+            Log.e("AddEditBookFragment", "Failed to create temp camera file", e)
+            null
+        } catch (e: IllegalArgumentException) {
+            Log.e("AddEditBookFragment", "Failed to obtain FileProvider URI", e)
+            null
+        }
     }
 
     /**
@@ -374,25 +458,27 @@ class AddEditBookFragment : Fragment() {
      */
     private fun showDatePickerDialog(dateEditText: TextInputEditText) {
         val calendar = Calendar.getInstance()
-        selectedDateInMillis?.let {
+        viewModel.selectedDateInMillis?.let {
             calendar.timeInMillis = it
         }
 
-        val datePickerDialog = DatePickerDialog(
+        datePickerDialog?.dismiss()
+        datePickerDialog = DatePickerDialog(
             requireContext(),
             R.style.App_DatePickerDialogTheme,
             { _, year, month, dayOfMonth ->
                 val selectedCalendar = Calendar.getInstance().apply {
                     set(year, month, dayOfMonth)
                 }
-                selectedDateInMillis = selectedCalendar.timeInMillis
-                dateEditText.setText(formatDate(selectedDateInMillis!!))
+                val millis = selectedCalendar.timeInMillis
+                viewModel.selectedDateInMillis = millis
+                dateEditText.setText(formatDate(millis))
             },
             calendar.get(Calendar.YEAR),
             calendar.get(Calendar.MONTH),
             calendar.get(Calendar.DAY_OF_MONTH)
         )
-        datePickerDialog.show()
+        datePickerDialog?.show()
     }
 
     /**
@@ -429,30 +515,6 @@ class AddEditBookFragment : Fragment() {
             .withMaxResultSize(450, 675) // Максимальний розмір зображення
             .getIntent(requireContext())
         cropImageLauncher.launch(uCropIntent)
-    }
-
-    /**
-     * Копіює зображення з вхідного URI у внутрішнє сховище додатку (папка 'files/covers').
-     * @param uri URI зображення, яке потрібно скопіювати.
-     * @return Абсолютний шлях до збереженого файлу або `null` у разі помилки.
-     */
-    private fun copyImageToInternalStorage(uri: Uri): String? {
-        return try {
-            val inputStream = requireContext().contentResolver.openInputStream(uri)
-            val coversDir = File(requireContext().filesDir, "covers")
-            if (!coversDir.exists()) coversDir.mkdirs()
-            val fileName = "${UUID.randomUUID()}.jpg"
-            val file = File(coversDir, fileName)
-            val outputStream = FileOutputStream(file)
-            inputStream?.copyTo(outputStream)
-            inputStream?.close()
-            outputStream.close()
-            file.absolutePath
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Toast.makeText(requireContext(), "Failed to save cover image. Please try again.", Toast.LENGTH_LONG).show()
-            null
-        }
     }
 
     /**

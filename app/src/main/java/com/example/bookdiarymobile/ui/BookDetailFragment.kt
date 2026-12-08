@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -46,6 +47,8 @@ class BookDetailFragment : Fragment() {
     /** ViewModel, що керує логікою та станом цього екрану. */
     private val viewModel: BookDetailViewModel by viewModels()
 
+    private var deleteDialog: AlertDialog? = null
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
@@ -63,14 +66,24 @@ class BookDetailFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // Використовуємо collectLatest, щоб обробляти лише останні дані,
-                // що корисно при швидких оновленнях.
-                viewModel.book.collectLatest { book ->
-                    // Захист від початкового стану ViewModel, коли дані ще не завантажені.
-                    if (book.id == -1) return@collectLatest
+                launch {
+                    viewModel.book.collectLatest { book ->
+                        if (book == null) return@collectLatest
 
-                    updateToolbarTitle(book.title)
-                    populateBookDetails(book)
+                        updateToolbarTitle(book.title)
+                        populateBookDetails(book)
+                    }
+                }
+                launch {
+                    viewModel.events.collect { event ->
+                        when (event) {
+                            BookDetailEvent.BookDeleted -> {
+                                if (findNavController().currentDestination?.id == R.id.bookDetailFragment) {
+                                    findNavController().popBackStack()
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -184,16 +197,23 @@ class BookDetailFragment : Fragment() {
      */
     private fun setupClickListeners() {
         binding.buttonFavorite.setOnClickListener { viewModel.toggleFavoriteStatus() }
-        binding.buttonDelete.setOnClickListener { showDeleteDialog() }
+        binding.buttonDelete.setOnClickListener {
+            if (viewModel.book.value != null) {
+                showDeleteDialog()
+            }
+        }
         binding.buttonEdit.setOnClickListener { navigateToEdit() }
         binding.buttonMoveToRead.setOnClickListener {
+            val currentBook = viewModel.book.value ?: return@setOnClickListener
+            val navController = findNavController()
+            if (navController.currentDestination?.id != R.id.bookDetailFragment) return@setOnClickListener
             val action = BookDetailFragmentDirections
                 .actionBookDetailFragmentToAddEditBookFragment(
-                    bookId = viewModel.book.value.id,
+                    bookId = currentBook.id,
                     title = getString(R.string.title_update_read_book),
                     isTransitioningToRead = true
                 )
-            findNavController().navigate(action)
+            navController.navigate(action)
         }
     }
 
@@ -202,33 +222,38 @@ class BookDetailFragment : Fragment() {
      * @param title Заголовок для екрану редагування.
      */
     private fun navigateToEdit(title: String = "Edit Book") {
+        val currentBook = viewModel.book.value ?: return
+        val navController = findNavController()
+        if (navController.currentDestination?.id != R.id.bookDetailFragment) return
         val action = BookDetailFragmentDirections
             .actionBookDetailFragmentToAddEditBookFragment(
-                bookId = viewModel.book.value.id,
+                bookId = currentBook.id,
                 title = title
             )
-        findNavController().navigate(action)
+        navController.navigate(action)
     }
 
     /**
      * Відображає діалогове вікно для підтвердження видалення книги.
-     * При підтвердженні викликає метод видалення у ViewModel та повертається
-     * на попередній екран.
+     * При підтвердженні викликає метод видалення у ViewModel; навігація назад
+     * відбувається після завершення видалення через подію [BookDetailEvent.BookDeleted].
      */
     private fun showDeleteDialog() {
-        MaterialAlertDialogBuilder(requireContext())
+        deleteDialog?.dismiss()
+        deleteDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(getString(R.string.dialog_delete_title))
             .setMessage(getString(R.string.dialog_delete_message))
             .setNegativeButton(getString(R.string.dialog_cancel), null)
             .setPositiveButton(getString(R.string.dialog_delete)) { _, _ ->
                 viewModel.deleteBook()
-                findNavController().popBackStack()
             }
             .show()
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        deleteDialog?.dismiss()
+        deleteDialog = null
         _binding = null
     }
 }

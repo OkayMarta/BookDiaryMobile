@@ -1,5 +1,6 @@
 package com.example.bookdiarymobile.ui
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bookdiarymobile.data.Book
@@ -23,60 +24,29 @@ import kotlinx.coroutines.flow.stateIn
  * @property repository Репозиторій для доступу до даних.
  */
 abstract class BaseBookListViewModel(
-    private val repository: BookRepository
+    private val repository: BookRepository,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    /**
-     * Абстрактна властивість, яку дочірній клас має перевизначити, щоб вказати,
-     * який тип екрану він представляє ([ScreenType.READ], [ScreenType.TO_READ] або [ScreenType.FAVORITES]).
-     * Це значення використовується для фільтрації книг у репозиторії.
-     */
     protected abstract val screenType: ScreenType
 
-    /**
-     * Абстрактна властивість для визначення порядку сортування за замовчуванням
-     * для конкретного списку.
-     */
     protected abstract val defaultSortOrder: SortOrder
 
-    /**
-     * Внутрішній, мутабельний потік стану для поточного порядку сортування.
-     * Ініціалізується ліниво (`by lazy`) значенням `defaultSortOrder`.
-     */
-    private val _sortOrder by lazy { MutableStateFlow(defaultSortOrder) }
-    /**
-     * Публічний, незмінний потік стану для порядку сортування, на який може підписатися UI.
-     */
+    private val _sortOrder by lazy {
+        val restored = savedStateHandle.get<String>(KEY_SORT_ORDER)?.let {
+            runCatching { SortOrder.valueOf(it) }.getOrNull()
+        }
+        MutableStateFlow(restored ?: defaultSortOrder)
+    }
+
     val sortOrder: StateFlow<SortOrder> by lazy { _sortOrder }
 
-    /**
-     * Внутрішній, мутабельний потік стану для поточного пошукового запиту.
-     */
-    private val _searchQuery = MutableStateFlow("")
-    /**
-     * Публічний, незмінний потік стану для пошукового запиту.
-     */
+    private val _searchQuery = MutableStateFlow(savedStateHandle.get<String>(KEY_SEARCH_QUERY).orEmpty())
+
     val searchQuery: StateFlow<String> = _searchQuery
 
-    /**
-     * Основний реактивний потік, що надає відфільтрований та відсортований список книг для UI.
-     *
-     * Його логіка побудована на комбінації декількох потоків:
-     * 1. `combine` - об'єднує останні значення з `_sortOrder` та `_searchQuery`.
-     *    Він випромінює нову пару значень щоразу, коли змінюється або сортування, або пошуковий запит.
-     * 2. `flatMapLatest` - отримує пару (sort, query) і запускає новий запит до
-     *    `repository.getFilteredAndSortedBooks`. "Latest" означає, що якщо надійде
-     *    новий запит до того, як попередній завершився, попередній буде скасовано.
-     *    Це дуже ефективно при швидкому введенні тексту в полі пошуку.
-     * 3. `stateIn` - перетворює "холодний" потік на "гарячий" [StateFlow], що кешує
-     *    останнє значення.
-     *    - `SharingStarted.WhileSubscribed(5000L)`: потік даних з БД активний, лише
-     *      коли є хоча б один підписник (тобто коли UI видимий). 5000L - це час,
-     *      протягом якого потік залишається активним після зникнення останнього підписника.
-     *      Це запобігає повторним запитам при швидкій зміні конфігурації (напр., повороті екрану).
-     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val books: StateFlow<List<Book>> by lazy {
+    val books: StateFlow<List<Book>?> by lazy {
         combine(
             _sortOrder,
             _searchQuery
@@ -87,27 +57,22 @@ abstract class BaseBookListViewModel(
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000L),
-            initialValue = emptyList()
+            initialValue = null
         )
     }
 
-    /**
-     * Оновлює поточний порядок сортування.
-     * Зміна значення `_sortOrder` автоматично запустить оновлення потоку `books`.
-     *
-     * @param newOrder Новий порядок сортування.
-     */
     fun applySortOrder(newOrder: SortOrder) {
+        savedStateHandle[KEY_SORT_ORDER] = newOrder.name
         _sortOrder.value = newOrder
     }
 
-    /**
-     * Оновлює поточний пошуковий запит.
-     * Зміна значення `_searchQuery` автоматично запустить оновлення потоку `books`.
-     *
-     * @param query Новий пошуковий запит.
-     */
     fun applySearchQuery(query: String) {
+        savedStateHandle[KEY_SEARCH_QUERY] = query
         _searchQuery.value = query
+    }
+
+    companion object {
+        private const val KEY_SORT_ORDER = "list_sort_order"
+        private const val KEY_SEARCH_QUERY = "list_search_query"
     }
 }

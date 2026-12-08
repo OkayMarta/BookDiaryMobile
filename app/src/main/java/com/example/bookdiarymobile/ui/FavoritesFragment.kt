@@ -3,6 +3,7 @@ package com.example.bookdiarymobile.ui
 import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
+import com.example.bookdiarymobile.R
 import com.example.bookdiarymobile.databinding.FragmentFavoritesBinding
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -52,20 +53,19 @@ class FavoritesFragment : BaseBookListFragment<FragmentFavoritesBinding, Favorit
      * @param bookId Ідентифікатор книги, до якої потрібно перейти.
      */
     override fun navigateToBookDetail(bookId: Int) {
+        val navController = findNavController()
+        if (navController.currentDestination?.id != R.id.favoritesFragment) return
         val action = FavoritesFragmentDirections.actionFavoritesFragmentToBookDetailFragment(bookId)
-        findNavController().navigate(action)
+        navController.navigate(action)
     }
 
-    /**
-     * Реалізує навігацію до екрану вибору параметрів сортування.
-     * Передає поточний порядок сортування та ідентифікатор поточного екрану ("FAVORITES")
-     * як аргументи, щоб екран сортування міг відобразити відповідні опції.
-     */
     override fun navigateToSortOptions() {
+        val navController = findNavController()
+        if (navController.currentDestination?.id != R.id.favoritesFragment) return
         val action = FavoritesFragmentDirections.actionFavoritesFragmentToSortOptionsFragment(
             currentSortOrder = viewModel.sortOrder.value,
-            sourceScreen = "FAVORITES" // Ідентифікатор для налаштування списку сортувань
+            sourceScreen = "FAVORITES"
         )
-        findNavController().navigate(action)
+        navController.navigate(action)
     }
 }

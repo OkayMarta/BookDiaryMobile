@@ -1,7 +1,10 @@
 package com.example.bookdiarymobile.data
 
+import android.util.Log
 import androidx.sqlite.db.SimpleSQLiteQuery
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -24,7 +27,7 @@ class BookRepository @Inject constructor(private val bookDao: BookDao) {
      * @param id Унікальний ідентифікатор книги.
      * @return [Flow], що випромінює об'єкт [Book].
      */
-    fun getBookById(id: Int): Flow<Book> {
+    fun getBookById(id: Int): Flow<Book?> {
         return bookDao.getBookById(id)
     }
 
@@ -54,14 +57,16 @@ class BookRepository @Inject constructor(private val bookDao: BookDao) {
     suspend fun deleteBook(book: Book) {
         bookDao.deleteBook(book)
         book.coverImagePath?.let { path ->
-            try {
-                val coverFile = File(path)
-                if (coverFile.exists()) {
-                    coverFile.delete()
+            withContext(Dispatchers.IO) {
+                try {
+                    val coverFile = File(path)
+                    if (coverFile.exists()) {
+                        coverFile.delete()
+                    }
+                } catch (e: Exception) {
+                    Log.e("BookRepository", "Failed to delete cover file: $path", e)
                 }
-            } catch (e: Exception) {
-                // Логування помилки, якщо файл обкладинки не вдалося видалити
-                e.printStackTrace()
+                Unit
             }
         }
     }

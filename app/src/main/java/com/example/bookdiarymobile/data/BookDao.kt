@@ -53,7 +53,7 @@ interface BookDao {
      * @return [Flow], що випромінює об'єкт [Book] при кожній зміні даних цієї книги.
      */
     @Query("SELECT * FROM books WHERE id = :bookId")
-    fun getBookById(bookId: Int): Flow<Book>
+    fun getBookById(bookId: Int): Flow<Book?>
 
     /**
      * Отримує список всіх прочитаних книг, відсортованих за датою прочитання (новіші спочатку).
